@@ -8,10 +8,11 @@
 - 本番の鍵（仮の鍵で代用）で APK を作ると、権限 `app.thetahatch.permission.SHARE` の定義が入り、デバッグ鍵では入らないこと
 - 画面（Web で描いたスクリーンショット）：iPod・Theta の各画面
 - Linux 版（Ubuntu 24.04・Xvfb・PulseAudio）：起動、AURUM の見た目、キーボード操作、WebDAV（wsgidav）でのスキャンと再生（libmpv）、MPRIS の PlaybackStatus、D-Bus・鍵束が無くても起動して再生できること
+- Linux 版 1.10.1：`hatch.json` の `ui.skin` で起動時のスキン・書き換え（置き換えで書いても）に追従、幅 640 の窓に収まる、Android 用のチャンネルを呼ばない（MissingPluginException がログに出ない）
 
 ## 実機で未確認
 
-- Linux 版：実際のデスクトップ（GNOME・KDE・Hyprland）での MPRIS の操作・鍵束への保存・音の出力・窓のアイコン。NixOS（Theta OS）での動かし方
+- Linux 版：実際のデスクトップ（GNOME・KDE・Hyprland）での MPRIS の操作・鍵束への保存・音の出力・窓のアイコン。Hyprland で GTK の帯が消えて hyprbars だけになるか、ドックがアイコンと窓を結び付けるか（app_id）。Theta OS での「更新」の文言
 - AURUM（紺のベルベットと金の縁）：Linux 版で見た目を確かめた。Android 実機は未確認
 
 - 再生・バックグラウンド再生・ロック画面の操作・通知のジャケット（audio_service に作り直した。1.2.0）

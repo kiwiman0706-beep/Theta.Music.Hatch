@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +37,7 @@ class VisualizerFeed extends ChangeNotifier {
   /// 「マイク（録音）」の許可を求める。録音はしない（Android の Visualizer の決まり）
   static Future<bool> requestPermission() async {
     try {
+      if (!Platform.isAndroid) return false;
       return await _ch.invokeMethod<bool>('request') ?? false;
     } catch (_) {
       return false;
@@ -65,6 +67,7 @@ class VisualizerFeed extends ChangeNotifier {
   }
 
   Future<void> _start() async {
+    if (!Platform.isAndroid) return; // Android の Visualizer だけ
     final session = player.audio.androidAudioSessionId;
     if (session == null) return;
     _running = true;
@@ -93,7 +96,7 @@ class VisualizerFeed extends ChangeNotifier {
     _running = false;
     _session = null;
     try {
-      await _ch.invokeMethod<void>('stop');
+      if (Platform.isAndroid) await _ch.invokeMethod<void>('stop');
     } catch (_) {}
     bands = Float32List(bandCount);
     wave = Float32List(64);

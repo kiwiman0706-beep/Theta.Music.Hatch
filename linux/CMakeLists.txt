@@ -100,8 +100,13 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
   COMPONENT Runtime)
 
 # デスクトップに登録するためのファイル（README の Linux 版）
-install(FILES "packaging/theta-music-hatch.desktop" "packaging/theta-music-hatch.png"
+install(FILES "packaging/app.thetahatch.music.desktop" "packaging/app.thetahatch.music.png"
   DESTINATION "${CMAKE_INSTALL_PREFIX}/share" COMPONENT Runtime)
+# 1.10.0 の名前の写し（theta-os-by-nix の pkgs/theta-music-hatch が新しい名前に移るまで。移ったら消す）
+install(FILES "packaging/app.thetahatch.music.desktop" DESTINATION "${CMAKE_INSTALL_PREFIX}/share"
+  RENAME "theta-music-hatch.desktop" COMPONENT Runtime)
+install(FILES "packaging/app.thetahatch.music.png" DESTINATION "${CMAKE_INSTALL_PREFIX}/share"
+  RENAME "theta-music-hatch.png" COMPONENT Runtime)
 
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)

@@ -7,6 +7,7 @@ import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'app.dart';
 import 'core/media_handler.dart';
+import 'core/series.dart';
 import 'core/shelf.dart';
 import 'ui/hud/hud_theme.dart';
 import 'ui/screens.dart' show nav;
@@ -25,6 +26,8 @@ Future<void> main() async {
   // スキンはシリーズ（Theta Home Hatch の ui.skin）に合わせる
   services.syncFromHub();
   AppLifecycleListener(onResume: services.syncFromHub);
+  // Linux：Theta OS のテーマを切り替えたら（~/.config/theta/hatch.json）合わせ直す
+  Series.watchOs(services.syncFromHub);
   // Theta Home の棚から押されたら、そのアルバム・アーティストを再生
   ShelfWriter.listen((kind, key) {
     final r = ShelfWriter.resolve(services.library, services.favorites, kind, key);

@@ -99,14 +99,29 @@ Theta スキンの書体 Oswald・Share Tech Mono は SIL Open Font License（`d
 
 ## Linux 版
 
-Releases の `ThetaMusicHatch-<版>-linux-x64.tar.gz`（x64）。展開して中の `theta_music` を起動する。
+Releases の `ThetaMusicHatch-<版>-linux-x64.tar.gz`（x64）。展開して中の `theta_music` を起動する。決まりは Theta.Hatch.Series の `spec/THETA_LINUX_SPEC.md`。
 
-- 要るもの：libmpv（Debian/Ubuntu `sudo apt install libmpv2`、Fedora `libmpv`）と GTK 3。パスワードの保存に鍵束（gnome-keyring・KWallet。無ければ設定ファイル `~/.local/share/app.thetahatch.music/` に本人だけ読める形で置く）
-- メニューに出すとき：`share/theta-music-hatch.desktop` の `Exec` を展開先のフルパスに直して `~/.local/share/applications/` へ、`share/theta-music-hatch.png` を `~/.local/share/icons/` へ
-- 操作：↑↓ がホイール、Enter が中央ボタン（Shift+Enter で長押し）、Esc・Backspace が MENU、Space が ▶❚❚、←→ が前・次の曲、/ が検索。マウスでも操作できる
-- デスクトップのメディア操作（MPRIS）に出る（セッションの D-Bus が無ければ出ないが、再生はできる）
-- Android だけの機能（音声入力・クリック音・ビジュアライザー・振動・Theta Home との連携・棚）は出さない。「Update」は Releases ページを開く
-- **NixOS**：配布物はふつうの Linux 向け（`/lib` の libmpv・GTK を探す）なので、そのままでは動かないことがある。`steam-run` か `nix-ld` で動かすか、Nix のパッケージにする（`autoPatchelfHook` に `gtk3`・`mpv`・`libsecret`）
+```
+ThetaMusicHatch-<版>/
+  theta_music  data/  lib/
+  share/app.thetahatch.music.desktop
+  share/app.thetahatch.music.png      （512×512）
+```
+
+（移行のあいだ、1.10.0 の名前の写し `share/theta-music-hatch.desktop`・`.png` も入れている。Theta OS のパッケージが新しい名前に移ったら消す）
+
+- **要るもの**（tar.gz には入れていない）
+  - リンクしているもの（`readelf -d` の NEEDED）：GTK 3 一式（`libgtk-3`・`libgdk-3`・`libgdk_pixbuf-2.0`・`libpango-1.0`・`libpangocairo-1.0`・`libcairo`・`libcairo-gobject`・`libatk-1.0`・`libharfbuzz`・`libfontconfig`・`libepoxy`・`libglib-2.0`・`libgobject-2.0`・`libgio-2.0`）、`libsecret-1`、`libz`、`libstdc++`
+  - **起動してから探すもの（dlopen）**：`libmpv.so.2`（なければ `libmpv.so.1`・`libmpv.so`）。Debian/Ubuntu `sudo apt install libmpv2`、Fedora `mpv-libs`
+  - `lib/libdartjni.so` が求める `libjvm.so` は Android 用で、Linux では読まない（Nix で包むときは無視してよい）
+- **ID**：GTK のアプリ ID（Wayland の app_id）・`.desktop`・アイコンはすべて `app.thetahatch.music`。`.desktop` の `Exec=` はコマンド名だけ（入れる側で書き換える）。手で入れるなら `Exec` を展開先のフルパスにして `~/.local/share/applications/` へ、アイコンを `~/.local/share/icons/` へ
+- **窓**：初めは 1100×760。幅 640 前後でも収まる。Hyprland・sway では GTK の帯を描かない（帯と × は Theta OS の hyprbars）
+- **操作**：↑↓ がホイール、Enter が中央ボタン（Shift+Enter で長押し）、Esc・Backspace が MENU、Space が ▶❚❚、←→ が前・次の曲、/ が検索。マウスでも操作できる
+- **MPRIS**：デスクトップのメディア操作・メディアキーから（セッションの D-Bus が無ければ出ないが、再生はできる）
+- **設定・秘密**：設定は `~/.local/share/app.thetahatch.music/`。パスワードは鍵束（gnome-keyring・KWallet）。鍵束が無いときだけ設定ファイルに置き、本人だけ読める（600）ようにする
+- **スキン**：設定 → Follow Theta OS が On なら、Theta OS の `~/.config/theta/hatch.json` の `ui.skin` に合わせる（起動時と、ファイルが変わったとき）。Theme を手で選ぶと Off になる
+- Android だけの機能（音声入力・クリック音・ビジュアライザー・振動・Theta Home との連携・棚）は出さず、呼ばない
+- **更新**：アプリは自分を書き換えない。Theta OS（`/nix/store/` から動いているとき）は「Theta OS の更新で入ります」、ほかは Releases ページを開く。Theta OS は Release の tar.gz を `pkgs/theta-music-hatch` で包むので、**ファイル名と中身の形を変えるときは theta-os-by-nix も直す**
 - 手元でビルド：`sudo apt install ninja-build libgtk-3-dev libmpv-dev libsecret-1-dev` → `flutter build linux --release`（`build/linux/x64/release/bundle`）
 
 ## ミュージックビデオ（予定）

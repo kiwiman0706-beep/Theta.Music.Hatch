@@ -400,10 +400,11 @@ MenuScreen settingsMenu() {
           s.tabLabels = !s.tabLabels;
           save();
         }),
-        if (_android) MenuItem('Follow Home', detail: s.followSeriesSkin ? 'On' : 'Off', onSelect: () {
-          // スキンを Theta Home Hatch（ui.skin）に合わせる
+        MenuItem(_android ? 'Follow Home' : 'Follow Theta OS', detail: s.followSeriesSkin ? 'On' : 'Off', onSelect: () {
+          // スキンを Theta Home Hatch（Linux は Theta OS の hatch.json）の ui.skin に合わせる
           s.followSeriesSkin = !s.followSeriesSkin;
           save();
+          if (s.followSeriesSkin) services.syncFromHub();
         }),
       ],
       MenuItem('Shuffle', detail: s.shuffle ? 'Songs' : 'Off', onSelect: () {
@@ -485,7 +486,7 @@ MenuScreen settingsMenu() {
         if (l == null) {
           nav.toast('新しい版を調べられませんでした');
         } else if (now.isNotEmpty && Series.newer(l, now)) {
-          nav.toast('新しい版 $l があります（Update で更新）');
+          nav.toast(Series.fromNixStore ? '新しい版 $l があります（Theta OS の更新で入ります）' : '新しい版 $l があります（Update で更新）');
         } else {
           nav.toast('最新です（$now）');
         }
@@ -494,6 +495,7 @@ MenuScreen settingsMenu() {
       MenuItem('Update', onSelect: () async {
         final how = await Series.requestUpdate().catchError((_) => '');
         if (how == 'browser') nav.toast('Releases ページを開きました');
+        if (how == 'os') nav.toast('Theta OS の更新で入ります');
       }),
       MenuItem('About', chevron: true, onSelect: () => nav.push(aboutScreen())),
     ],
@@ -511,6 +513,8 @@ MenuScreen themeMenu() {
         MenuItem(t == 'system' ? 'System（端末に合わせる）' : (skinLabels[t] ?? t), detail: s.hudTheme == t ? '●' : null,
             onSelect: () {
           s.hudTheme = t;
+          // Linux：hatch.json は Theta OS だけが書くので、手で選んだら OS に合わせるのをやめる
+          if (!_android) s.followSeriesSkin = false;
           s.save();
           if (s.followSeriesSkin) Series.tell('ui.skin', t); // Home にも同じスキンを
         }),

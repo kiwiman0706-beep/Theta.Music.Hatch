@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 /// Android の音声入力（RecognizerIntent / Google の音声入力画面）を呼ぶ。
@@ -7,6 +9,7 @@ class Voice {
 
   /// 認識した候補（最大 5 つ）。キャンセルなら null。音声入力が使えない端末では VoiceUnavailable
   static Future<List<String>?> listen({String prompt = '曲名・アルバム・アーティスト'}) async {
+    if (!Platform.isAndroid) throw VoiceUnavailable('この環境では音声入力を使えません');
     try {
       final r = await _ch.invokeListMethod<String>('listen', {'prompt': prompt, 'lang': 'ja-JP'});
       if (r == null || r.isEmpty) return null;

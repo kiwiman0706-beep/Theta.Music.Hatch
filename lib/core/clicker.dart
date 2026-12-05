@@ -1,16 +1,25 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 
 /// iPod のクリックホイールの「カリカリ」音（Android の SoundPool で鳴らす。音量はメディア音量）
 class Clicker {
   static const _ch = MethodChannel('theta_music/click');
 
-  static void prepare() => _ch.invokeMethod<void>('prepare').catchError((_) {});
+  /// SoundPool は Android だけ。ほかでは鳴らさない
+  static final _on = Platform.isAndroid;
 
-  static void click({double volume = 0.8}) =>
-      _ch.invokeMethod<bool>('click', {'volume': volume}).catchError((_) => false);
+  static void prepare() {
+    if (_on) _ch.invokeMethod<void>('prepare').catchError((_) {});
+  }
+
+  static void click({double volume = 0.8}) {
+    if (_on) _ch.invokeMethod<bool>('click', {'volume': volume}).catchError((_) => false);
+  }
 
   /// 設定でオンにしたときの確認用。鳴らせたら true
   static Future<bool> test() async {
+    if (!_on) return false;
     try {
       // 初回は読み込みに少しかかるので、準備してから少し待って鳴らす
       await _ch.invokeMethod<void>('prepare');

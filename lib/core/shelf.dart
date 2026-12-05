@@ -66,6 +66,7 @@ class ShelfWriter {
   Timer? _debounce;
 
   void start() {
+    if (!Platform.isAndroid) return; // 棚は Theta Home（Android）だけ
     for (final l in [settings, library, favorites, recents]) {
       l.addListener(schedule);
     }
@@ -187,6 +188,7 @@ class ShelfWriter {
 
   /// 棚から押されたときの受け口
   static void listen(void Function(String kind, String key) onPlay) {
+    if (!Platform.isAndroid) return;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'play') {
         final m = (call.arguments as Map).cast<String, Object?>();

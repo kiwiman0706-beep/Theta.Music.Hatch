@@ -42,6 +42,13 @@ static void my_application_activate(GApplication* application) {
     }
   }
 #endif
+  // タイル型の Wayland（Hyprland・sway）は窓の帯を自分で描く（Theta OS は hyprbars）。GTK の見出しは描かない
+  // （Theta.Hatch.Series spec/THETA_LINUX_SPEC.md §3）
+  const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+  if (desktop != nullptr && (g_strrstr(desktop, "Hyprland") || g_strrstr(desktop, "sway"))) {
+    use_header_bar = FALSE;
+    gtk_window_set_decorated(window, FALSE);
+  }
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
@@ -57,7 +64,7 @@ static void my_application_activate(GApplication* application) {
   g_autofree gchar* exe = g_file_read_link("/proc/self/exe", nullptr);
   if (exe != nullptr) {
     g_autofree gchar* dir = g_path_get_dirname(exe);
-    g_autofree gchar* icon = g_build_filename(dir, "share", "theta-music-hatch.png", nullptr);
+    g_autofree gchar* icon = g_build_filename(dir, "share", "app.thetahatch.music.png", nullptr);
     gtk_window_set_icon_from_file(window, icon, nullptr);
   }
 
