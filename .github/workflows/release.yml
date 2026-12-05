@@ -2,7 +2,8 @@
 # 手でも動かせる（Actions → Release → Run workflow。同じ版なら APK を差し替える）。
 # テスト → シリーズ共通の鍵で署名（Secret 4 つ：ANDROID_KEYSTORE_B64・ANDROID_KEYSTORE_PASSWORD・
 # ANDROID_KEY_ALIAS・ANDROID_KEY_PASSWORD。secrets/README.md）→ ハブが確かめる項目（パッケージ名・版・鍵）を確認。
-# Release の APK は 1 つ：ThetaMusicHatch-<版>.apk（と SHA256SUMS-<版>.txt）。本文は docs/releases/v<版>.md。
+# Release の APK は 1 つ：ThetaMusicHatch-<版>.apk。ほかに Linux 版 ThetaMusicHatch-<版>-linux-x64.tar.gz と
+# SHA256SUMS-<版>.txt。本文は docs/releases/v<版>.md。
 name: Release
 
 on:
@@ -81,14 +82,26 @@ jobs:
           "$bt/aapt2" dump badging "$apk" | grep -q "package: name='$PACKAGE'" || { echo "::error::アプリ ID が $PACKAGE ではありません"; exit 1; }
           "$bt/aapt2" dump badging "$apk" | grep -q "versionName='$ver'" || { echo "::error::APK の版が $ver ではありません"; exit 1; }
           "$bt/apksigner" verify --print-certs "$apk" | grep -qi "SHA-256 digest: $CERT_SHA256" || { echo "::error::シリーズ共通の鍵で署名されていません"; exit 1; }
-          (cd dist && sha256sum "ThetaMusicHatch-$ver.apk" > "SHA256SUMS-$ver.txt" && cat "SHA256SUMS-$ver.txt")
+      - if: steps.v.outputs.skip == 'false'
+        name: Linux 版（x64）
+        run: |
+          ver="${{ steps.v.outputs.version }}"
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build libgtk-3-dev libmpv-dev libsecret-1-dev
+          flutter build linux --release --dart-define=APP_VERSION=$ver
+          tar -C build/linux/x64/release -czf "dist/ThetaMusicHatch-$ver-linux-x64.tar.gz" --transform "s,^bundle,ThetaMusicHatch-$ver," bundle
+      - if: steps.v.outputs.skip == 'false'
+        name: SHA256SUMS
+        run: |
+          ver="${{ steps.v.outputs.version }}"
+          (cd dist && sha256sum "ThetaMusicHatch-$ver.apk" "ThetaMusicHatch-$ver-linux-x64.tar.gz" > "SHA256SUMS-$ver.txt" && cat "SHA256SUMS-$ver.txt")
       - if: steps.v.outputs.skip == 'false'
         name: 公開
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           ver="${{ steps.v.outputs.version }}"
-          files="dist/ThetaMusicHatch-$ver.apk dist/SHA256SUMS-$ver.txt"
+          files="dist/ThetaMusicHatch-$ver.apk dist/ThetaMusicHatch-$ver-linux-x64.tar.gz dist/SHA256SUMS-$ver.txt"
           if gh release view "v$ver" > /dev/null 2>&1; then
             gh release upload "v$ver" $files --clobber
           else

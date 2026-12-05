@@ -39,6 +39,8 @@ for k, v in d["skins"].items():
     for role in ["bg", "panel", "raised", "fg", "muted", "faint", "line", "accent", "onAccent", "widget", "launch",
                  "zebra", "accent2", "accent3"]:
         out.append(f"    {role}: {color(c[role])},")
+    if "card" in c:
+        out.append(f"    card: {color(c['card'])},")
     out.append(f"    pop: {'true' if v['pop'] else 'false'},")
     out.append(f"    backdrop: '{v['backdrop']}',")
     out.append(f"    hazard: {float(v['hazard'])},")

@@ -69,7 +69,7 @@ Tailscale 経由で NAS の音楽を再生する Android 音楽プレーヤー�
 | スキン | 内容 |
 |---|---|
 | iPod | 上に液晶、下にクリックホイール。Settings → Skin で切り替え |
-| Theta | iPod と同じ操作（リスト・クリックホイール・MENU で戻る）を、シリーズのスキン（HUD）の見た目で。横向き（タブレット・Fold の広げた画面）は左にタブ付きのリスト、右に再生中の曲とホイール（設定 → Layout で Auto・Wide・Tall）。左のタブは設定 → Tab Labels で文字付きに（いちばん上の階層ではタブが左側いっぱいに広がり、モードの一覧の代わりになる）。縦向きは上にリスト、下に再生中の曲とホイール。テーマはシリーズのスキン 11 種（SYSTEM・DARK・LIGHT・POP・ALERT・SCI-FI・TERMINAL・BRAUN・SOFT・WINDOW・LCD。配色は Theta.Hatch.Series の `skins.json`）。既定は Theta Home Hatch のスキンに合わせる。設定 → Skin・Theme で切り替え |
+| Theta | iPod と同じ操作（リスト・クリックホイール・MENU で戻る）を、シリーズのスキン（HUD）の見た目で。横向き（タブレット・Fold の広げた画面）は左にタブ付きのリスト、右に再生中の曲とホイール（設定 → Layout で Auto・Wide・Tall）。左のタブは設定 → Tab Labels で文字付きに（いちばん上の階層ではタブが左側いっぱいに広がり、モードの一覧の代わりになる）。縦向きは上にリスト、下に再生中の曲とホイール。テーマはシリーズのスキン 15 種（SYSTEM・DARK・LIGHT・POP・ALERT・SCI-FI・TERMINAL・BRAUN・SOFT・WINDOW・LCD・DUSK・NOTE・GAZEE・AURUM。配色は Theta.Hatch.Series の `skins.json`）。既定は Theta Home Hatch のスキンに合わせる。設定 → Skin・Theme で切り替え |
 
 Theta スキンの書体 Oswald・Share Tech Mono は SIL Open Font License（`docs/licenses`）。
 
@@ -97,6 +97,18 @@ Theta スキンの書体 Oswald・Share Tech Mono は SIL Open Font License（`d
    - 「接続テスト」で OK を確認
 4. ライブラリを更新（iPod: Library → Update Library / Theta: LIBRARY → UPDATE）
 
+## Linux 版
+
+Releases の `ThetaMusicHatch-<版>-linux-x64.tar.gz`（x64）。展開して中の `theta_music` を起動する。
+
+- 要るもの：libmpv（Debian/Ubuntu `sudo apt install libmpv2`、Fedora `libmpv`）と GTK 3。パスワードの保存に鍵束（gnome-keyring・KWallet。無ければ設定ファイル `~/.local/share/app.thetahatch.music/` に本人だけ読める形で置く）
+- メニューに出すとき：`share/theta-music-hatch.desktop` の `Exec` を展開先のフルパスに直して `~/.local/share/applications/` へ、`share/theta-music-hatch.png` を `~/.local/share/icons/` へ
+- 操作：↑↓ がホイール、Enter が中央ボタン（Shift+Enter で長押し）、Esc・Backspace が MENU、Space が ▶❚❚、←→ が前・次の曲、/ が検索。マウスでも操作できる
+- デスクトップのメディア操作（MPRIS）に出る（セッションの D-Bus が無ければ出ないが、再生はできる）
+- Android だけの機能（音声入力・クリック音・ビジュアライザー・振動・Theta Home との連携・棚）は出さない。「Update」は Releases ページを開く
+- **NixOS**：配布物はふつうの Linux 向け（`/lib` の libmpv・GTK を探す）なので、そのままでは動かないことがある。`steam-run` か `nix-ld` で動かすか、Nix のパッケージにする（`autoPatchelfHook` に `gtk3`・`mpv`・`libsecret`）
+- 手元でビルド：`sudo apt install ninja-build libgtk-3-dev libmpv-dev libsecret-1-dev` → `flutter build linux --release`（`build/linux/x64/release/bundle`）
+
 ## ミュージックビデオ（予定）
 
 2026-11-19 に決めた方針（正本は Theta.Hatch.Series の `spec/THETA_LIBRARY_SPEC.md` §4.1）。
@@ -108,7 +120,7 @@ Theta スキンの書体 Oswald・Share Tech Mono は SIL Open Font License（`d
 
 ## シリーズとの連携
 
-- **ダウンロード・更新**：[Releases](https://github.com/kiwiman0706-beep/Theta.Music.Hatch/releases/latest)（`ThetaMusicHatch-<版>.apk`）。更新は Theta Home Hatch（または KidsHome）に頼む（設定の「更新する」。ハブが無ければ Releases を開く）。このアプリはインストールの権限を持たない
+- **ダウンロード・更新**：[Releases](https://github.com/kiwiman0706-beep/Theta.Music.Hatch/releases/latest)（`ThetaMusicHatch-<版>.apk`、Linux 版は `ThetaMusicHatch-<版>-linux-x64.tar.gz`）。更新は Theta Home Hatch（または KidsHome）に頼む（設定の「更新する」。ハブが無ければ Releases を開く）。このアプリはインストールの権限を持たない
 - **共通設定**：同じ端末の Theta Home Hatch から、スキン（`ui.skin`）と NAS の接続先・パスワード・デバイストークンを受け取れる（接続設定の「Theta Home Hatch の NAS の設定を使う」。パスワードなどは選んだときだけ）
 - **Home の棚**：`content://app.thetahatch.music.theta/shelf` にお気に入りと最近再生したアルバムを出す（押すと再生）。共通鍵のアプリだけが読める
 - **Obsidian**：既定の書き出し先はシリーズの Theta Vault（NAS の `Obsidian/Theta Vault/Music/`）。**置き場所の決まりは `music/_Theta Vault/Music/`（ライブラリと同じ共有フォルダ。2026-11-20、`docs/naming-convention.md` §7）**。既定は後の版で変える。一覧は `.base`
@@ -123,7 +135,7 @@ flutter build apk --release   # build/app/outputs/flutter-apk/app-release.apk
 
 - **Release**：`pubspec.yaml` の版を上げ、`docs/releases/v<版>.md` を書いて `main` に push すると、`.github/workflows/release.yml` がタグ `v<版>` と Release を作る（シリーズ共通の鍵で署名、パッケージ名・版・鍵を確認）
 - **署名**：CI は Secret 4 つ（`ANDROID_KEYSTORE_B64`・`ANDROID_KEYSTORE_PASSWORD`・`ANDROID_KEY_ALIAS`・`ANDROID_KEY_PASSWORD`）。手元では `android/key.properties`（Git 管理外）。どちらも無ければデバッグ鍵（ハブからは入らず、Home の棚も読めない）
-- 作業ブランチの push では `build-apk.yml` がデバッグ鍵の APK を Artifacts に置く
+- 作業ブランチの push では `build-apk.yml` がデバッグ鍵の APK と Linux 版を Artifacts に置く。Release にも Linux 版（`--dart-define=APP_VERSION=<版>` で版を埋め込む）を一緒に置く
 - **スキン**：色は Theta.Hatch.Series の `design/skins/skins.json` から生成（`python tool/gen_skins.py <skins.json>` → `lib/ui/hud/skins.g.dart`）
 
 ## 結合テスト（任意）

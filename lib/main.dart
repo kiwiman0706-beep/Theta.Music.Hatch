@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'dart:io';
+
 import 'package:audio_service/audio_service.dart';
+import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 
 import 'app.dart';
 import 'core/media_handler.dart';
@@ -11,20 +14,11 @@ import 'ui/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Linux：再生は libmpv（media_kit）、「再生中」は MPRIS（デスクトップのメディア操作）
+  if (Platform.isLinux) JustAudioMediaKit.ensureInitialized(linux: true);
   services = await Services.create();
-  // Android の「再生中」（通知・ロック画面・Bluetooth・Android Auto）
-  await AudioService.init(
-    builder: () => MediaHandler(services.player, services.library, services.favorites, services.recents, services.art,
-        services.settings),
-    config: const AudioServiceConfig(
-      androidNotificationChannelId: 'app.thetahatch.music.playback',
-      androidNotificationChannelName: '再生中',
-      androidNotificationOngoing: true,
-      androidStopForegroundOnPause: true,
-      artDownscaleWidth: 512,
-      artDownscaleHeight: 512,
-    ),
-  );
+  // Android の「再生中」（通知・ロック画面・Bluetooth・Android Auto）。Linux は MPRIS
+  await _initAudioService();
   await applyOrientation();
   services.settings.addListener(applyOrientation);
   runApp(const ThetaMusicApp());
@@ -44,12 +38,35 @@ Future<void> main() async {
   });
 }
 
+/// Linux でセッションの D-Bus が無い（MPRIS を出せない）ときも、再生はできるように起動を続ける
+Future<void> _initAudioService() async {
+  try {
+    await AudioService.init(
+      builder: () => MediaHandler(services.player, services.library, services.favorites, services.recents,
+          services.art, services.settings),
+      config: AudioServiceConfig(
+        // Linux では MPRIS の名前（D-Bus の名前に使うので空白なし）
+        androidNotificationChannelId: Platform.isLinux ? 'ThetaMusicHatch' : 'app.thetahatch.music.playback',
+        androidNotificationChannelName: '再生中',
+        androidNotificationOngoing: true,
+        androidStopForegroundOnPause: true,
+        artDownscaleWidth: 512,
+        artDownscaleHeight: 512,
+      ),
+    );
+  } catch (e) {
+    if (Platform.isAndroid) rethrow;
+    debugPrint('audio_service: $e');
+  }
+}
+
 /// 画面の向き：iPod はクリックホイールの形なので縦に固定、Theta は縦横どちらでも（タブレットの横向き）
 String? _orientationFor;
 Future<void> applyOrientation() async {
   final skin = services.settings.skin;
   if (skin == _orientationFor) return;
   _orientationFor = skin;
+  if (!Platform.isAndroid) return;
   await SystemChrome.setPreferredOrientations(skin == 'theta' ? const [] : const [DeviceOrientation.portraitUp]);
 }
 

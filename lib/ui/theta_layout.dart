@@ -331,16 +331,18 @@ class ThetaNowPanel extends StatelessWidget {
       child: SizedBox(
         height: large ? null : (services.settings.visualizer == 'off' ? 150 : 176),
         child: CustomPaint(
-          foregroundPainter: p.rounded ? null : CornersPainter(focused ? p.accent : p.line),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              // フォーカスがあるときは枠をアクセント色で太く
-              border: Border.all(color: focused ? p.accent : p.line, width: focused ? 2 : p.lineWidth),
-            ),
-            padding: EdgeInsets.all(focused ? 0 : 1),
-            child: panel,
-          ),
+          foregroundPainter: p.rounded || p.agency ? null : CornersPainter(focused ? p.accent : p.line),
+          child: p.agency
+              ? AgencyFrame(focused: focused, child: panel)
+              : Container(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    // フォーカスがあるときは枠をアクセント色で太く
+                    border: Border.all(color: focused ? p.accent : p.line, width: focused ? 2 : p.lineWidth),
+                  ),
+                  padding: EdgeInsets.all(focused ? 0 : 1),
+                  child: panel,
+                ),
         ),
       ),
     );

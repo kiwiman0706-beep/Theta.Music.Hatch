@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Theta Music Hatch
+Comment=NAS の音楽を再生（Theta Hatch シリーズ）
+Exec=theta_music
+Icon=theta-music-hatch
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=app.thetahatch.music

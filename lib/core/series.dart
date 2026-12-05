@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,11 @@ class Series {
     }
   }
 
+  /// Linux 版はビルドのときに `--dart-define=APP_VERSION=<版>` で埋め込む（release.yml）
+  static const _builtVersion = String.fromEnvironment('APP_VERSION');
+
   static Future<String> version() async {
+    if (!Platform.isAndroid) return _builtVersion;
     try {
       return await _ch.invokeMethod<String>('version') ?? '';
     } catch (_) {
@@ -49,9 +54,22 @@ class Series {
   }
 
   /// 「更新する」：ハブに頼む（無ければ Releases ページ）。'hub' か 'browser'
-  static Future<String> requestUpdate() async => await _ch.invokeMethod<String>('requestUpdate') ?? '';
+  /// Linux はハブが無いので Releases ページをブラウザで開く（tar.gz を入れ直す）
+  static Future<String> requestUpdate() async {
+    if (!Platform.isAndroid) {
+      await openReleases();
+      return 'browser';
+    }
+    return await _ch.invokeMethod<String>('requestUpdate') ?? '';
+  }
 
-  static Future<void> openReleases() => _ch.invokeMethod<void>('open');
+  static Future<void> openReleases() async {
+    if (!Platform.isAndroid) {
+      await Process.run('xdg-open', ['https://github.com/$repo/releases/latest']).catchError((_) => ProcessResult(0, 1, '', ''));
+      return;
+    }
+    await _ch.invokeMethod<void>('open');
+  }
 
   /// Releases の最新の版（`v1.2.0` → `1.2.0`）。調べられなければ null
   static Future<String?> latest() async {

@@ -13,13 +13,18 @@ class Palette {
   final bool pop;
   final Color accent2, accent3;
 
-  /// 背景の模様：'' / scan（走査線） / grid（方眼） / rain（流れる文字） / lines（白い方眼） / pixel（液晶の横線）
+  /// 区画の台（無ければ panel。DUSK は地が透けるガラス）
+  final Color card;
+
+  /// 背景の模様：'' / scan（走査線） / grid（方眼） / rain（流れる文字） / lines（白い方眼） / pixel（液晶の横線）/
+  /// dusk（夕暮れのグラデーション） / dots（手帳の点） / velvet（紺のベルベット）
   final String backdrop;
 
   /// 見出しの上の警告の帯の太さ
   final double hazard;
 
-  /// 作り（hud・pop・term・braun・soft・window・lcd）、角丸、書体（hud・sans・mono）、影（none・hard・soft）
+  /// 作り（hud・pop・term・braun・soft・window・lcd・note・gazee）、角丸、書体（hud・sans・mono）、
+  /// 影（none・hard・soft・glow・agency）
   final String style;
   final double radius;
   final String font;
@@ -41,6 +46,7 @@ class Palette {
     this.pop = false,
     Color? accent2,
     Color? accent3,
+    Color? card,
     this.backdrop = '',
     this.hazard = 4,
     this.style = 'hud',
@@ -48,7 +54,11 @@ class Palette {
     this.font = 'hud',
     this.shadow = 'none',
   })  : accent2 = accent2 ?? accent,
-        accent3 = accent3 ?? accent;
+        accent3 = accent3 ?? accent,
+        card = card ?? panel;
+
+  /// AURUM：角を切った台に金のグラデーションの縁・内側の細い金の線・外へ青い光
+  bool get agency => shadow == 'agency';
 
   /// タブの群：0 再生（accent）/ 1 ライブラリ（widget）/ 2 管理（launch）
   Color group(int g) => switch (g) { 0 => accent, 1 => widget, _ => launch };
@@ -63,7 +73,7 @@ class Palette {
   double get lineWidth => shadow == 'hard' ? 1.5 : 1;
 
   /// 角丸（POP 系・term・lcd）か、左上を落とした角（HUD）か
-  bool get rounded => radius > 0;
+  bool get rounded => radius > 0 && !agency;
 
   /// ボタン・入力欄の形：HUD は左上を落とした角、ほかは角丸
   ShapeBorder shape({Color? side}) {

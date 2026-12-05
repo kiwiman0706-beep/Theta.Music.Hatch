@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -177,7 +178,7 @@ class _IPodShellState extends State<IPodShell> implements Nav {
   /// ホイールに出す案内：その時に押すと何が起きるか（設定 → Wheel Guide で消せる）
   WheelGuide? get _guide {
     if (!services.settings.wheelGuide) return null;
-    const voice = '長押し 音声検索';
+    final voice = Platform.isAndroid ? '長押し 音声検索' : '長押し 検索';
     const fav = '長押し ★';
     final top = _top;
     // 再生中（Theta のパネル・iPod の Now Playing）：回す＝音量、中央＝シーク
@@ -313,7 +314,39 @@ class _IPodShellState extends State<IPodShell> implements Nav {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Focus(autofocus: true, onKeyEvent: _onKey, child: _body(context));
+
+  /// キーボード（Linux 版・キーボード付きの端末）：↑↓ がホイール、Enter が SELECT（Shift+Enter で長押し）、
+  /// Esc・Backspace が MENU、Space が再生・一時停止、←→ が前・次の曲、/ が検索
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final k = e.logicalKey;
+    final repeat = e is KeyRepeatEvent;
+    if (k == LogicalKeyboardKey.arrowUp) {
+      _onTick(-1);
+    } else if (k == LogicalKeyboardKey.arrowDown) {
+      _onTick(1);
+    } else if (repeat) {
+      return KeyEventResult.ignored;
+    } else if (k == LogicalKeyboardKey.enter || k == LogicalKeyboardKey.numpadEnter) {
+      HardwareKeyboard.instance.isShiftPressed ? _holdStart(WheelButton.select) : _onButton(WheelButton.select);
+    } else if (k == LogicalKeyboardKey.escape || k == LogicalKeyboardKey.backspace) {
+      _onButton(WheelButton.menu);
+    } else if (k == LogicalKeyboardKey.space) {
+      _onButton(WheelButton.playPause);
+    } else if (k == LogicalKeyboardKey.arrowRight) {
+      _onButton(WheelButton.next);
+    } else if (k == LogicalKeyboardKey.arrowLeft) {
+      _onButton(WheelButton.previous);
+    } else if (k == LogicalKeyboardKey.slash) {
+      voiceSearch(); // 音声入力が無ければ文字で
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  Widget _body(BuildContext context) {
     if (widget.theta) return _thetaBuild(context);
     final colors = services.settings.blackBody ? IPodColors.black : IPodColors.silver;
     return PopScope(
@@ -503,12 +536,16 @@ class _IPodShellState extends State<IPodShell> implements Nav {
     top.active = !_nowFocused;
     final depth = _stack.length;
     final code = _tab < 0 ? 'MUSIC' : thetaTabs[_tab].label;
-    final panel = Container(
-      decoration: BoxDecoration(
-        color: p.pop ? p.panel : null,
-        border: Border.all(color: p.line, width: p.lineWidth),
-        borderRadius: p.rounded ? BorderRadius.circular(p.radius) : null,
-      ),
+    final panel = AgencyFrame(
+      focused: !_nowFocused,
+      child: Container(
+      decoration: p.agency
+          ? null
+          : BoxDecoration(
+              color: p.pop ? p.card : null,
+              border: Border.all(color: p.line, width: p.lineWidth),
+              borderRadius: p.rounded ? BorderRadius.circular(p.radius) : null,
+            ),
       clipBehavior: p.rounded ? Clip.antiAlias : Clip.none,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Padding(
@@ -565,7 +602,7 @@ class _IPodShellState extends State<IPodShell> implements Nav {
           ),
         ),
       ]),
-    );
+    ));
     // いちばん上の階層でタブを文字付きに広げたら、タブだけでモードを選ぶ（同じ一覧を 2 つ出さない）
     final labels = services.settings.tabLabels || _railOpen;
     final full = _tab < 0 && labels;
@@ -596,7 +633,7 @@ class _IPodShellState extends State<IPodShell> implements Nav {
               child: Listener(
                 onPointerDown: (_) => _setFocusNow(false),
                 child: CustomPaint(
-                  foregroundPainter: p.rounded ? null : CornersPainter(_nowFocused ? p.line : p.accent),
+                  foregroundPainter: p.rounded || p.agency ? null : CornersPainter(_nowFocused ? p.line : p.accent),
                   child: _withToast(panel, p),
                 ),
               ),

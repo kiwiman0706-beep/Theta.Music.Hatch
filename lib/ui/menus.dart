@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -12,6 +14,9 @@ import 'hud/skins.g.dart';
 import '../core/voice.dart';
 import 'dialogs.dart';
 import 'screens.dart';
+
+/// Android だけの機能（音声入力・クリック音・ビジュアライザー・振動・Theta Home との連携）。Linux 版では出さない
+final _android = Platform.isAndroid;
 
 void _play(List<Track> tracks, int i, {bool shuffle = false}) {
   services.player.playList(tracks, i, shuffle: shuffle);
@@ -103,7 +108,7 @@ MenuScreen favoritesMenu() {
 // ------------------------------------------------------------- 検索（MENU 長押しで音声検索）
 
 MenuScreen searchStartMenu() => MenuScreen('Search', () => [
-      MenuItem('Voice Search', detail: 'MENU 長押し', onSelect: voiceSearch),
+      if (_android) MenuItem('Voice Search', detail: 'MENU 長押し', onSelect: voiceSearch),
       MenuItem('Type…', onSelect: () async {
         final q = await showTextSearchDialog(nav.context);
         if (q != null && q.trim().isNotEmpty) _runSearch([q]);
@@ -395,7 +400,7 @@ MenuScreen settingsMenu() {
           s.tabLabels = !s.tabLabels;
           save();
         }),
-        MenuItem('Follow Home', detail: s.followSeriesSkin ? 'On' : 'Off', onSelect: () {
+        if (_android) MenuItem('Follow Home', detail: s.followSeriesSkin ? 'On' : 'Off', onSelect: () {
           // スキンを Theta Home Hatch（ui.skin）に合わせる
           s.followSeriesSkin = !s.followSeriesSkin;
           save();
@@ -410,14 +415,14 @@ MenuScreen settingsMenu() {
         s.repeat = RepeatSetting.values[(s.repeat.index + 1) % 3];
         save();
       }),
-      MenuItem('Clicker', detail: s.clicker ? 'On' : 'Off', onSelect: () async {
+      if (_android) MenuItem('Clicker', detail: s.clicker ? 'On' : 'Off', onSelect: () async {
         s.clicker = !s.clicker;
         save();
         // オンにしたら試しに鳴らす
         if (s.clicker && !await Clicker.test()) nav.toast('クリック音を鳴らせませんでした');
         if (s.clicker) nav.toast('クリック音はメディアの音量で鳴ります');
       }),
-      MenuItem('Visualizer',
+      if (_android) MenuItem('Visualizer',
           detail: switch (s.visualizer) { 'bars' => 'Bars', 'wave' => 'Wave', _ => 'Off' }, onSelect: () async {
         // Off → Bars（スペクトラム）→ Wave（波形）→ Off。オンにするときは録音の許可（録音はしない）
         final next = switch (s.visualizer) { 'off' => 'bars', 'bars' => 'wave', _ => 'off' };
@@ -438,16 +443,16 @@ MenuScreen settingsMenu() {
         s.wheelGuide = !s.wheelGuide;
         save();
       }),
-      MenuItem('Haptics', detail: s.haptics ? 'On' : 'Off', onSelect: () {
+      if (_android) MenuItem('Haptics', detail: s.haptics ? 'On' : 'Off', onSelect: () {
         s.haptics = !s.haptics;
         save();
       }),
       // Theta Home の棚に出すもの
-      MenuItem('Home: Favorites', detail: s.shelfFavorites ? 'On' : 'Off', onSelect: () {
+      if (_android) MenuItem('Home: Favorites', detail: s.shelfFavorites ? 'On' : 'Off', onSelect: () {
         s.shelfFavorites = !s.shelfFavorites;
         save();
       }),
-      MenuItem('Home: Recent', detail: s.shelfRecent ? 'On' : 'Off', onSelect: () {
+      if (_android) MenuItem('Home: Recent', detail: s.shelfRecent ? 'On' : 'Off', onSelect: () {
         s.shelfRecent = !s.shelfRecent;
         save();
       }),

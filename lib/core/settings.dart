@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'webdav.dart';
@@ -93,8 +96,22 @@ class AppSettings extends ChangeNotifier {
   }
 
   Future<void> _loadSecrets() async {
-    final sec = secure;
-    if (sec == null) return;
+    var sec = secure;
+    // Linux で鍵束（Secret Service：gnome-keyring・KWallet など）が無いときは、設定ファイル
+    // （~/.local/share/app.thetahatch.music、本人だけが読める）に置く
+    if (sec != null && !Platform.isAndroid) {
+      try {
+        await sec.read(key: 'password');
+      } catch (e) {
+        debugPrint('secure storage unavailable: $e');
+        secure = sec = null;
+      }
+    }
+    if (sec == null) {
+      password = _p.getString('password') ?? password;
+      dsDid = _p.getString('dsDid') ?? dsDid;
+      return;
+    }
     for (final k in _secretKeys) {
       try {
         // 前の版は SharedPreferences に平文で持っていたので、暗号化した方へ移す
@@ -147,6 +164,12 @@ class AppSettings extends ChangeNotifier {
       } catch (e) {
         debugPrint('secure storage: $e');
       }
+    } else if (Platform.isLinux) {
+      // パスワードを設定ファイルに置いたときは、本人だけが読めるように
+      try {
+        final f = '${(await getApplicationSupportDirectory()).path}/shared_preferences.json';
+        await Process.run('chmod', ['600', f]);
+      } catch (_) {}
     }
     await _p.setBool('dsTranscode', dsTranscode);
     await _p.setString('skin', skin);

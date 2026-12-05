@@ -7,8 +7,12 @@
 - DSM の真似（`test/fake_dsm.py`）での結合テスト：ログイン（2 段階認証→デバイストークン）・全曲の取得・ストリーム・カバー・★評価の往復・File Station での書き出し
 - 本番の鍵（仮の鍵で代用）で APK を作ると、権限 `app.thetahatch.permission.SHARE` の定義が入り、デバッグ鍵では入らないこと
 - 画面（Web で描いたスクリーンショット）：iPod・Theta の各画面
+- Linux 版（Ubuntu 24.04・Xvfb・PulseAudio）：起動、AURUM の見た目、キーボード操作、WebDAV（wsgidav）でのスキャンと再生（libmpv）、MPRIS の PlaybackStatus、D-Bus・鍵束が無くても起動して再生できること
 
 ## 実機で未確認
+
+- Linux 版：実際のデスクトップ（GNOME・KDE・Hyprland）での MPRIS の操作・鍵束への保存・音の出力・窓のアイコン。NixOS（Theta OS）での動かし方
+- AURUM（紺のベルベットと金の縁）：Linux 版で見た目を確かめた。Android 実機は未確認
 
 - 再生・バックグラウンド再生・ロック画面の操作・通知のジャケット（audio_service に作り直した。1.2.0）
 - Android Auto：一覧（お気に入り・最近再生・アーティスト・アルバム）・音声の「〇〇を再生」・ジャケット（提供元不明のアプリを許可して確かめる）

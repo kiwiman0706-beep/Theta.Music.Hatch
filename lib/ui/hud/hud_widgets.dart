@@ -109,6 +109,69 @@ class BackdropPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    if (p.backdrop == 'velvet') {
+      // AURUM：紺のベルベット。中ほど（上から 38%）が青く明るい放射グラデーション、毛並みの粒、四隅を暗く
+      canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = const RadialGradient(
+              center: Alignment(0, -0.24),
+              radius: 1.05,
+              colors: [Color(0xFF1F4C96), Color(0xFF0E2860), Color(0xFF071330), Color(0xFF020814)],
+              stops: [0, 0.35, 0.7, 1],
+            ).createShader(rect));
+      final grain = Paint();
+      var seed = 11;
+      for (var i = 0; i < (size.width * size.height / 90).clamp(0, 20000); i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        final x = (seed % 10007) / 10007 * size.width;
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        final y = (seed % 10009) / 10009 * size.height;
+        grain.color = (seed & 1) == 0 ? const Color(0x0DFFFFFF) : const Color(0x14000000);
+        canvas.drawRect(Rect.fromLTWH(x, y, 1, 1.6), grain);
+      }
+      canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = const RadialGradient(
+              radius: 0.95,
+              colors: [Color(0x00000000), Color(0x00000000), Color(0x8C000000)],
+              stops: [0, 0.6, 1],
+            ).createShader(rect));
+      return;
+    }
+    if (p.backdrop == 'dusk') {
+      // DUSK：左上→右下の夕暮れのグラデーションに、白 4% の 40dp 方眼
+      canvas.drawRect(
+          rect,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFD8957F), Color(0xFF9C8078), Color(0xFF4E6766), Color(0xFF263D3F)],
+            ).createShader(rect));
+      final paint = Paint()
+        ..color = const Color(0x0AFFFFFF)
+        ..strokeWidth = 1;
+      for (var x = 0.0; x < size.width; x += 40) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+      }
+      for (var y = 0.0; y < size.height; y += 40) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+      }
+      return;
+    }
+    if (p.backdrop == 'dots') {
+      // NOTE：18dp ごとに半径 1.3dp の点、fg の 13%
+      final paint = Paint()..color = p.fg.withValues(alpha: 0.13);
+      for (var x = 9.0; x < size.width; x += 18) {
+        for (var y = 9.0; y < size.height; y += 18) {
+          canvas.drawCircle(Offset(x, y), 1.3, paint);
+        }
+      }
+      return;
+    }
     if (p.backdrop == 'scan') {
       final paint = Paint()
         ..color = p.accent.withValues(alpha: 0.05)
@@ -226,12 +289,15 @@ class HudPanel extends StatelessWidget {
     }
     return CustomPaint(
       // 角丸のスキン（TERMINAL・LCD）にはかぎ括弧を付けない
-      foregroundPainter: p.rounded ? null : CornersPainter(p.accent),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: p.line, width: p.lineWidth),
-          borderRadius: p.rounded ? BorderRadius.circular(p.radius) : null,
-        ),
+      foregroundPainter: p.rounded || p.agency ? null : CornersPainter(p.accent),
+      child: AgencyFrame(
+        child: Container(
+        decoration: p.agency
+            ? null
+            : BoxDecoration(
+                border: Border.all(color: p.line, width: p.lineWidth),
+                borderRadius: p.rounded ? BorderRadius.circular(p.radius) : null,
+              ),
         padding: padding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -250,8 +316,116 @@ class HudPanel extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
+}
+
+/// AURUM（影 agency）の台：角を切った紺の台に、金のグラデーションの縁と内側の細い金の線、外へ青い光。
+/// それ以外のスキンでは何もしない（child をそのまま返す）
+class AgencyFrame extends StatelessWidget {
+  final Widget child;
+  final bool focused;
+  final double cut;
+  const AgencyFrame({super.key, required this.child, this.focused = false, this.cut = 12});
+
+  static Path path(Size s, double cut) => Path()
+    ..moveTo(cut, 0)
+    ..lineTo(s.width - cut, 0)
+    ..lineTo(s.width, cut)
+    ..lineTo(s.width, s.height - cut)
+    ..lineTo(s.width - cut, s.height)
+    ..lineTo(cut, s.height)
+    ..lineTo(0, s.height - cut)
+    ..lineTo(0, cut)
+    ..close();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = HudScope.of(context);
+    if (!p.agency) return child;
+    return CustomPaint(
+      painter: _AgencyBack(p, cut, focused),
+      foregroundPainter: _AgencyEdge(p, cut, focused),
+      child: ClipPath(clipper: _CutClipper(cut), child: child),
+    );
+  }
+}
+
+class _CutClipper extends CustomClipper<Path> {
+  final double cut;
+  _CutClipper(this.cut);
+  @override
+  Path getClip(Size size) => AgencyFrame.path(size, cut);
+  @override
+  bool shouldReclip(_CutClipper old) => old.cut != cut;
+}
+
+class _AgencyBack extends CustomPainter {
+  final Palette p;
+  final double cut;
+  final bool focused;
+  _AgencyBack(this.p, this.cut, this.focused);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = AgencyFrame.path(size, cut);
+    // 外へ広がる青い光
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = p.widget.withValues(alpha: focused ? 0.55 : 0.35)
+          ..maskFilter = MaskFilter.blur(BlurStyle.outer, focused ? 16 : 11));
+    // 紺の台（上が少し明るい）
+    canvas.drawPath(
+        path,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color.lerp(p.card, p.raised, 0.6)!, p.card],
+          ).createShader(Offset.zero & size));
+  }
+
+  @override
+  bool shouldRepaint(_AgencyBack old) => old.p != p || old.focused != focused;
+}
+
+class _AgencyEdge extends CustomPainter {
+  final Palette p;
+  final double cut;
+  final bool focused;
+  _AgencyEdge(this.p, this.cut, this.focused);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    // 金のグラデーションの縁（明るい金 → 暗い金 → 明るい金）
+    canvas.drawPath(
+        AgencyFrame.path(size, cut),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = focused ? 2.4 : 1.6
+          ..shader = LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [const Color(0xFFF3DC95), p.accent, p.accent3, p.accent, const Color(0xFFF3DC95)],
+            stops: const [0, 0.25, 0.5, 0.75, 1],
+          ).createShader(rect));
+    // 内側の細い金の線
+    const inset = 4.0;
+    final inner = AgencyFrame.path(Size(size.width - inset * 2, size.height - inset * 2), cut - inset * 0.6)
+        .shift(const Offset(inset, inset));
+    canvas.drawPath(
+        inner,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.6
+          ..color = p.accent.withValues(alpha: 0.45));
+  }
+
+  @override
+  bool shouldRepaint(_AgencyEdge old) => old.p != p || old.focused != focused;
 }
 
 /// POP のボタンの右下にずらした影
