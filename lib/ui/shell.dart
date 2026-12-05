@@ -458,6 +458,7 @@ class _IPodShellState extends State<IPodShell> implements Nav {
           onHoldStart: _holdStart,
           onHoldEnd: _holdEnd,
           guide: _guide,
+          gold: p.agency,
         );
     return HudScope(
       palette: p,
